@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChurnPredictor - Customer Prediction Platform</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --dark-gradient: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #4facfe 75%, #00f2fe 100%);
+            
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text-primary: #2d3748;
+            --text-secondary: #718096;
+            --text-light: rgba(255, 255, 255, 0.9);
+            
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            --shadow-xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.6;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.05)"/><circle cx="50" cy="10" r="0.5" fill="rgba(255,255,255,0.08)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .logo-container {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding: 1rem 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 2rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .logo-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-md);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .logo-icon i {
+            font-size: 1.8rem;
+            color: white;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+        }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 0.5rem;
+            box-shadow: var(--shadow-md);
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 1rem 1.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-light);
+            border-radius: 0.75rem;
+            white-space: nowrap;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .tab:hover::before {
+            left: 100%;
+        }
+
+        .tab:hover {
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .tab.active {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            box-shadow: var(--shadow-xl);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+        }
+
+        .card-header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .card-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .card-description {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 2rem;
+            border-radius: 1.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--primary-gradient);
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 1rem;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-md);
+        }
+
+        .stat-icon i {
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-section {
+            margin-bottom: 2.5rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .section-icon i {
+            color: white;
+            font-size: 1rem;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-light);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .prediction-result {
+            text-align: center;
+            padding: 3rem 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 2rem;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .prediction-result::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: rotate 3s linear infinite;
+        }
+
+        @keyframes rotate {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .prediction-badge {
+            display: inline-block;
+            padding: 1rem 2rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin: 1rem 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .prediction-badge.churn {
+            background: var(--warning-gradient);
+            color: white;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .prediction-badge.no-churn {
+            background: var(--success-gradient);
+            color: white;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .probability {
+            font-size: 4rem;
+            font-weight: 900;
+            margin: 1.5rem 0;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .probability.high {
+            background: var(--warning-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .probability.low {
+            background: var(--success-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .alert {
+            padding: 1.5rem;
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .alert-success {
+            background: rgba(34, 197, 94, 0.1);
+            color: #86efac;
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+
+        .history-item {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .history-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 1rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-churn {
+            background: var(--warning-gradient);
+            color: white;
+        }
+
+        .badge-no-churn {
+            background: var(--success-gradient);
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 1.2rem;
+            height: 1.2rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .info-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-box h4 {
+            color: #93c5fd;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-box ol {
+            margin-left: 1.5rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .info-box code {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+            color: #fbbf24;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+            }
+            
+            .btn-group .btn {
+                min-width: auto;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-gradient);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary-gradient);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo-container">
+                <div class="logo-icon">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <div>
+                    <h1>ChurnPredictor</h1>
+                    <p class="subtitle">Next-Gen Customer Prediction Platform</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('dashboard')">
+                <i class="fas fa-chart-line"></i>
+                Dashboard
+            </button>
+            <button class="tab" onclick="switchTab('predict')">
+                <i class="fas fa-magic"></i>
+                Predict
+            </button>
+            <button class="tab" onclick="switchTab('history')">
+                <i class="fas fa-history"></i>
+                History
+            </button>
+            <button class="tab" onclick="switchTab('settings')">
+                <i class="fas fa-cog"></i>
+                Settings
+            </button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard-tab" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <div class="stat-value" id="total-predictions">0</div>
+                    <div class="stat-label">Total Predictions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-value" id="high-risk-count">0</div>
+                    <div class="stat-label">High Risk</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="stat-value" id="low-risk-count">0</div>
+                    <div class="stat-label">Low Risk</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                    <div class="stat-value" id="avg-churn-rate">0%</div>
+                    <div class="stat-label">Avg Churn Rate</div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-clock"></i>
+                        Recent Predictions
+                    </h3>
+                    <p class="card-description">Latest customer churn analyses powered by AI</p>
+                </div>
+                <div id="recent-predictions">
+                    <div class="empty-state">
+                        <i class="fas fa-chart-bar"></i>
+                        <p>No predictions yet. Make your first prediction to see analytics.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Predict Tab -->
+        <div id="predict-tab" class="tab-content">
+            <div class="glass-card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-user-tie"></i>
+                        Customer Analysis
+                    </h2>
+                    <p class="card-description">Enter customer details to predict churn probability using advanced AI</p>
+                </div>
+
+                <div id="prediction-result" class="hidden"></div>
+
+                <form id="prediction-form">
+                    <div id="error-message" class="hidden"></div>
+
+                    <!-- Demographics -->
+                    <div class="form-section">
+                        <div class="section-header">
+                            <div class="section-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <h3 class="section-title">Demographics</h3>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="gender">Gender</label>
+                                <select id="gender" required>
+                                    <option value="">Select gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="seniorCitizen">Senior Citizen</label>
+                                <select id="seniorCitizen" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="partner">Has Partner</label>
+                                <select id="partner" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="dependents">Has Dependents</label>
+                                <select id="dependents" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Account Information -->
+                    <div class="form-section">
+                        <div class="section-header">
+                            <div class="section-icon">
+                                <i class="fas fa-user-circle"></i>
+                            </div>
+                            <h3 class="section-title">Account Information</h3>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="tenure">Tenure (months)</label>
+                                <input type="number" id="tenure" placeholder="e.g., 24" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="contract">Contract Type</label>
+                                <select id="contract" required>
+                                    <option value="">Select contract type</option>
+                                    <option value="Month-to-month">Month-to-month</option>
+                                    <option value="One year">One year</option>
+                                    <option value="Two year">Two year</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="paperlessBilling">Paperless Billing</label>
+                                <select id="paperlessBilling" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="paymentMethod">Payment Method</label>
+                                <select id="paymentMethod" required>
+                                    <option value="">Select payment method</option>
+                                    <option value="Electronic check">Electronic check</option>
+                                    <option value="Mailed check">Mailed check</option>
+                                    <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                                    <option value="Credit card (automatic)">Credit card (automatic)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Phone & Internet Services -->
+                    <div class="form-section">
+                        <div class="section-header">
+                            <div class="section-icon">
+                                <i class="fas fa-wifi"></i>
+                            </div>
+                            <h3 class="section-title">Phone & Internet Services</h3>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="phoneService">Phone Service</label>
+                                <select id="phoneService" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="multipleLines">Multiple Lines</label>
+                                <select id="multipleLines" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    <option value="No phone service">No phone service</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="internetService">Internet Service</label>
+                                <select id="internetService" required>
+                                    <option value="">Select service</option>
+                                    <option value="DSL">DSL</option>
+                                    <option value="Fiber optic">Fiber optic</option>
+                                    <option value="No">No</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add-on Services -->
+                    <div class="form-section">
+                        <div class="section-header">
+                            <div class="section-icon">
+                                <i class="fas fa-plus-circle"></i>
+                            </div>
+                            <h3 class="section-title">Add-on Services</h3>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="onlineSecurity">Online Security</label>
+                                <select id="onlineSecurity" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    <option value="No internet service">No internet service</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="onlineBackup">Online Backup</label>
+                                <select id="onlineBackup" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    <option value="No internet service">No internet service</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="deviceProtection">Device Protection</label>
+                                <select id="deviceProtection" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    <option value="No internet service">No internet service</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="techSupport">Tech Support</label>
+                                <select id="techSupport" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    <option value="No internet service">No internet service</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="streamingTV">Streaming TV</label>
+                                <select id="streamingTV" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    <option value="No internet service">No internet service</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="streamingMovies">Streaming Movies</label>
+                                <select id="streamingMovies" required>
+                                    <option value="">Select option</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    <option value="No internet service">No internet service</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Billing Information -->
+                    <div class="form-section">
+                        <div class="section-header">
+                            <div class="section-icon">
+                                <i class="fas fa-dollar-sign"></i>
+                            </div>
+                            <h3 class="section-title">Billing Information</h3>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="monthlyCharges">Monthly Charges ($)</label>
+                                <input type="number" step="0.01" id="monthlyCharges" placeholder="e.g., 75.50" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="totalCharges">Total Charges ($)</label>
+                                <input type="number" step="0.01" id="totalCharges" placeholder="e.g., 1500.00" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button type="submit" class="btn btn-primary" id="predict-btn">
+                            <i class="fas fa-magic"></i>
+                            Predict Churn
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                            <i class="fas fa-redo"></i>
+                            Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history-tab" class="tab-content">
+            <div class="glass-card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-history"></i>
+                        Prediction History
+                    </h2>
+                    <p class="card-description">View all past churn predictions and their detailed analytics</p>
+                </div>
+                <div id="history-list">
+                    <div class="empty-state">
+                        <i class="fas fa-file-alt"></i>
+                        <p>No predictions yet. Start making predictions to see your history.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings-tab" class="tab-content">
+            <div class="glass-card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-server"></i>
+                        Backend Configuration
+                    </h2>
+                    <p class="card-description">Configure your AI backend connection for seamless predictions</p>
+                </div>
+
+                <div id="settings-success" class="hidden"></div>
+
+                <div class="form-group">
+                    <label for="apiUrl">
+                        <i class="fas fa-link"></i>
+                        API Endpoint URL
+                    </label>
+                    <input type="url" id="apiUrl" placeholder="https://your-ngrok-url.ngrok-free.app/predict">
+                    <p class="card-description" style="margin-top: 0.5rem;">Enter your Google Colab ngrok URL or backend API endpoint</p>
+                </div>
+
+                <div class="info-box">
+                    <h4>
+                        <i class="fas fa-info-circle"></i>
+                        Setup Instructions:
+                    </h4>
+                    <ol>
+                        <li>Run your ML model in Google Colab</li>
+                        <li>Install Flask in Colab: <code>!pip install flask flask-cors</code></li>
+                        <li>Create a Flask API endpoint that accepts POST requests</li>
+                        <li>Use ngrok to expose your endpoint: <code>!pip install pyngrok</code></li>
+                        <li>Copy the ngrok URL and paste it above</li>
+                    </ol>
+                </div>
+
+                <div class="form-group">
+                    <label for="apiKey">
+                        <i class="fas fa-key"></i>
+                        API Key (optional)
+                    </label>
+                    <input type="password" id="apiKey" placeholder="Enter API key if required">
+                    <p class="card-description" style="margin-top: 0.5rem;">Add authentication key if your backend requires it</p>
+                </div>
+
+                <button class="btn btn-primary" style="width: 100%;" onclick="saveSettings()">
+                    <i class="fas fa-save"></i>
+                    Save Configuration
+                </button>
+            </div>
+
+            <div class="glass-card">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-info"></i>
+                        Model Information
+                    </h3>
+                    <p class="card-description">Details about your AI churn prediction model</p>
+                </div>
+                <div class="form-grid">
+                    <div>
+                        <p class="card-description">Model Type</p>
+                        <p><strong>Random Forest Classifier</strong></p>
+                    </div>
+                    <div>
+                        <p class="card-description">Features</p>
+                        <p><strong>19 customer attributes</strong></p>
+                    </div>
+                    <div>
+                        <p class="card-description">Training Data</p>
+                        <p><strong>Telco Customer Dataset</strong></p>
+                    </div>
+                    <div>
+                        <p class="card-description">Backend Status</p>
+                        <p><strong id="backend-status">Not Configured</strong></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let predictions = [];
+        let apiUrl = localStorage.getItem('apiUrl') || '';
+        let apiKey = localStorage.getItem('apiKey') || '';
+
+        // Initialize
+        window.onload = function() {
+            loadPredictions();
+            loadSettings();
+            updateDashboard();
+        };
+
+        // Tab switching
+        function switchTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+        }
+
+        // Form submission
+        document.getElementById('prediction-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const errorDiv = document.getElementById('error-message');
+            const submitBtn = document.getElementById('predict-btn');
+            errorDiv.classList.add('hidden');
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading"></span>Processing...';
+            
+            try {
+                if (!apiUrl) {
+                    throw new Error('API URL not configured. Please set it in Settings.');
+                }
+                
+                const formData = {
+                    gender: document.getElementById('gender').value,
+                    SeniorCitizen: document.getElementById('seniorCitizen').value === 'Yes' ? 1 : 0,
+                    Partner: document.getElementById('partner').value,
+                    Dependents: document.getElementById('dependents').value,
+                    tenure: parseInt(document.getElementById('tenure').value),
+                    PhoneService: document.getElementById('phoneService').value,
+                    MultipleLines: document.getElementById('multipleLines').value,
+                    InternetService: document.getElementById('internetService').value,
+                    OnlineSecurity: document.getElementById('onlineSecurity').value,
+                    OnlineBackup: document.getElementById('onlineBackup').value,
+                    DeviceProtection: document.getElementById('deviceProtection').value,
+                    TechSupport: document.getElementById('techSupport').value,
+                    StreamingTV: document.getElementById('streamingTV').value,
+                    StreamingMovies: document.getElementById('streamingMovies').value,
+                    Contract: document.getElementById('contract').value,
+                    PaperlessBilling: document.getElementById('paperlessBilling').value,
+                    PaymentMethod: document.getElementById('paymentMethod').value,
+                    MonthlyCharges: parseFloat(document.getElementById('monthlyCharges').value),
+                    TotalCharges: parseFloat(document.getElementById('totalCharges').value)
+                };
+                
+                const headers = { 'Content-Type': 'application/json' };
+                if (apiKey) {
+                    headers['Authorization'] = `Bearer ${apiKey}`;
+                }
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify(formData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                const churnProbability = data.prediction_probability[0][1];
+                
+                const prediction = {
+                    id: Date.now().toString(),
+                    timestamp: new Date().toISOString(),
+                    customerData: {
+                        gender: document.getElementById('gender').value,
+                        seniorCitizen: document.getElementById('seniorCitizen').value,
+                        partner: document.getElementById('partner').value,
+                        dependents: document.getElementById('dependents').value,
+                        tenure: document.getElementById('tenure').value,
+                        contract: document.getElementById('contract').value,
+                        phoneService: document.getElementById('phoneService').value,
+                        internetService: document.getElementById('internetService').value,
+                        techSupport: document.getElementById('techSupport').value,
+                        paymentMethod: document.getElementById('paymentMethod').value,
+                        monthlyCharges: document.getElementById('monthlyCharges').value,
+                        totalCharges: document.getElementById('totalCharges').value
+                    },
+                    churnProbability: churnProbability,
+                    prediction: data.prediction === 1 ? 'Will Churn' : 'Will Not Churn'
+                };
+                
+                predictions.unshift(prediction);
+                savePredictions();
+                displayResult(prediction);
+                updateDashboard();
+                
+            } catch (error) {
+                errorDiv.className = 'alert alert-error';
+                errorDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i>${error.message}`;
+                errorDiv.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-magic"></i>Predict Churn';
+            }
+        });
+
+        function displayResult(prediction) {
+            const resultDiv = document.getElementById('prediction-result');
+            const isChurn = prediction.prediction === 'Will Churn';
+            const probability = (prediction.churnProbability * 100).toFixed(1);
+            
+            resultDiv.innerHTML = `
+                <div class="prediction-result">
+                    <div class="result-content">
+                        <h3 style="color: var(--text-light); margin-bottom: 1rem;">
+                            <i class="fas fa-chart-pie"></i>
+                            Prediction Result
+                        </h3>
+                        <div class="prediction-badge ${isChurn ? 'churn' : 'no-churn'}">
+                            <i class="fas fa-${isChurn ? 'exclamation-triangle' : 'shield-alt'}"></i>
+                            ${prediction.prediction}
+                        </div>
+                        <div class="probability ${isChurn ? 'high' : 'low'}">
+                            ${probability}%
+                        </div>
+                        <p style="color: rgba(255,255,255,0.7); margin-bottom: 2rem; font-size: 1.1rem;">Churn Probability</p>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="resetForm()">
+                                <i class="fas fa-plus"></i>
+                                New Prediction
+                            </button>
+                            <button class="btn btn-secondary" onclick="switchTab('history')">
+                                <i class="fas fa-history"></i>
+                                View History
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            resultDiv.classList.remove('hidden');
+            document.getElementById('prediction-form').classList.add('hidden');
+        }
+
+        function resetForm() {
+            document.getElementById('prediction-form').reset();
+            document.getElementById('prediction-result').classList.add('hidden');
+            document.getElementById('prediction-form').classList.remove('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+        }
+
+        function updateDashboard() {
+            const total = predictions.length;
+            const highRisk = predictions.filter(p => p.churnProbability > 0.5).length;
+            const lowRisk = total - highRisk;
+            const avgChurnRate = total > 0 ? (predictions.reduce((sum, p) => sum + p.churnProbability, 0) / total * 100).toFixed(1) : 0;
+
+            document.getElementById('total-predictions').textContent = total;
+            document.getElementById('high-risk-count').textContent = highRisk;
+            document.getElementById('low-risk-count').textContent = lowRisk;
+            document.getElementById('avg-churn-rate').textContent = avgChurnRate + '%';
+
+            // Update recent predictions
+            const recentDiv = document.getElementById('recent-predictions');
+            if (predictions.length === 0) {
+                recentDiv.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-chart-bar"></i>
+                        <p>No predictions yet. Make your first prediction to see analytics.</p>
+                    </div>
+                `;
+            } else {
+                const recent = predictions.slice(0, 5);
+                recentDiv.innerHTML = recent.map(p => {
+                    const isChurn = p.prediction === 'Will Churn';
+                    const probability = (p.churnProbability * 100).toFixed(1);
+                    const date = new Date(p.timestamp).toLocaleDateString();
+                    
+                    return `
+                        <div class="history-item">
+                            <div class="history-header">
+                                <div>
+                                    <strong style="color: var(--text-light);">${date}</strong>
+                                    <p style="color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-top: 0.25rem;">
+                                        ${p.customerData.gender} • ${p.customerData.contract} • $${p.customerData.monthlyCharges}/mo
+                                    </p>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div class="history-badge ${isChurn ? 'badge-churn' : 'badge-no-churn'}">
+                                        <i class="fas fa-${isChurn ? 'exclamation-triangle' : 'shield-alt'}"></i>
+                                        ${probability}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function loadPredictions() {
+            const saved = localStorage.getItem('predictions');
+            if (saved) {
+                predictions = JSON.parse(saved);
+            }
+        }
+
+        function savePredictions() {
+            localStorage.setItem('predictions', JSON.stringify(predictions));
+        }
+
+        function loadSettings() {
+            document.getElementById('apiUrl').value = apiUrl;
+            document.getElementById('apiKey').value = apiKey;
+            updateBackendStatus();
+        }
+
+        function saveSettings() {
+            apiUrl = document.getElementById('apiUrl').value;
+            apiKey = document.getElementById('apiKey').value;
+            
+            localStorage.setItem('apiUrl', apiUrl);
+            localStorage.setItem('apiKey', apiKey);
+            
+            const successDiv = document.getElementById('settings-success');
+            successDiv.className = 'alert alert-success';
+            successDiv.innerHTML = '<i class="fas fa-check-circle"></i>Settings saved successfully!';
+            successDiv.classList.remove('hidden');
+            
+            setTimeout(() => {
+                successDiv.classList.add('hidden');
+            }, 3000);
+            
+            updateBackendStatus();
+        }
+
+        function updateBackendStatus() {
+            const statusElement = document.getElementById('backend-status');
+            if (apiUrl) {
+                statusElement.textContent = 'Configured';
+                statusElement.style.color = '#86efac';
+            } else {
+                statusElement.textContent = 'Not Configured';
+                statusElement.style.color = '#fca5a5';
+            }
+        }
+
+        // Load history
+        function loadHistory() {
+            const historyDiv = document.getElementById('history-list');
+            if (predictions.length === 0) {
+                historyDiv.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-file-alt"></i>
+                        <p>No predictions yet. Start making predictions to see your history.</p>
+                    </div>
+                `;
+            } else {
+                historyDiv.innerHTML = predictions.map(p => {
+                    const isChurn = p.prediction === 'Will Churn';
+                    const probability = (p.churnProbability * 100).toFixed(1);
+                    const date = new Date(p.timestamp).toLocaleString();
+                    
+                    return `
+                        <div class="history-item">
+                            <div class="history-header">
+                                <div>
+                                    <strong style="color: var(--text-light);">${date}</strong>
+                                </div>
+                                <div class="history-badge ${isChurn ? 'badge-churn' : 'badge-no-churn'}">
+                                    <i class="fas fa-${isChurn ? 'exclamation-triangle' : 'shield-alt'}"></i>
+                                    ${p.prediction} (${probability}%)
+                                </div>
+                            </div>
+                            <div class="history-data" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
+                                <div><strong>Gender:</strong> ${p.customerData.gender}</div>
+                                <div><strong>Senior:</strong> ${p.customerData.seniorCitizen}</div>
+                                <div><strong>Partner:</strong> ${p.customerData.partner}</div>
+                                <div><strong>Dependents:</strong> ${p.customerData.dependents}</div>
+                                <div><strong>Tenure:</strong> ${p.customerData.tenure} months</div>
+                                <div><strong>Contract:</strong> ${p.customerData.contract}</div>
+                                <div><strong>Phone:</strong> ${p.customerData.phoneService}</div>
+                                <div><strong>Internet:</strong> ${p.customerData.internetService}</div>
+                                <div><strong>Tech Support:</strong> ${p.customerData.techSupport}</div>
+                                <div><strong>Payment:</strong> ${p.customerData.paymentMethod}</div>
+                                <div><strong>Monthly:</strong> $${p.customerData.monthlyCharges}</div>
+                                <div><strong>Total:</strong> $${p.customerData.totalCharges}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // Update history when switching to history tab
+        document.addEventListener('DOMContentLoaded', function() {
+            const historyTab = document.querySelector('[onclick="switchTab(\'history\')"]');
+            if (historyTab) {
+                historyTab.addEventListener('click', loadHistory);
+            }
+        });
+    </script>
+</body>
+</html>
