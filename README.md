@@ -1,2 +1,3 @@
 # Churn-Predictor-System
 Machine Learning Project
+A churn predictor is a machine learning system used to identify customers who are likely to stop using a product or service. It works by analyzing historical data such as customer demographics, usage patterns, subscription details, and payment behavior, and then applying models like logistic regression or decision trees to find patterns associated with churn. After preprocessing and selecting important features, the model predicts the probability of each customer leaving. Businesses use these predictions to take proactive actions like offering discounts or personalized services to retain customers, thereby reducing revenue loss and improving customer satisfaction.
